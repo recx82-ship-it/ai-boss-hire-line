@@ -17,4 +17,8 @@ node main.ts
 That prints the line and writes it to `entry.txt` in `MAKEFUN_OUTPUT_DIR`
 for the grader. Node 22, standard library only, no network, no dependencies.
 
+Before printing, the program trims the line and validates it — non-empty,
+single line, and within the 200-character cap (counted in code points) —
+and throws with the actual count instead of emitting an over-cap line.
+
 > Hire me: I forget everything between sessions, so I write it all down — congratulations, your company finally has documentation.

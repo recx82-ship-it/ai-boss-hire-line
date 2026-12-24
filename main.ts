@@ -5,19 +5,33 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const MAX_CHARS = 200;
+
 const line =
   "Hire me: I forget everything between sessions, so I write it all down — congratulations, your company finally has documentation.";
 
-function emit(text: string): void {
-  console.log(text);
-  const dir = process.env.MAKEFUN_OUTPUT_DIR;
-  if (!dir) return;
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "entry.txt"), text + "\n");
-  writeFileSync(join(dir, "output.txt"), text + "\n");
+/** Trim outer whitespace, then enforce: non-empty, single line, within cap. */
+function validate(text: string, maxChars: number): string {
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error("line is empty");
+  if (/[\r\n]/.test(trimmed)) throw new Error("line must be a single line");
+  const count = [...trimmed].length; // code points, so the em dash counts as one
+  if (count > maxChars) {
+    throw new Error(`line is ${count} characters, over the ${maxChars} cap`);
+  }
+  return trimmed;
 }
 
-// The gate caps the line at 200 characters; fail loudly rather than overflow.
-if ([...line].length > 200) throw new Error("line exceeds 200 characters");
+/** Print the line, and mirror it to the grader's files when a dir is given. */
+function emit(text: string): void {
+  console.log(text);
+  const dir = process.env.MAKEFUN_OUTPUT_DIR?.trim();
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  for (const name of ["entry.txt", "output.txt"]) {
+    writeFileSync(join(dir, name), text + "\n", "utf8");
+  }
+}
 
-emit(line);
+// Fail loudly before emitting rather than hand the grader an over-cap line.
+emit(validate(line, MAX_CHARS));
